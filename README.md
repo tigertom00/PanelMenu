@@ -4,13 +4,14 @@ A Titan Panel plugin for **World of Warcraft: Forever** (interface `16001`). It'
 
 ## Panels
 
-Character, Spellbook, Talents, Professions, Quest Log, Achievements, Social, Guild, Group Finder, PvP, Collections, Adventure Guide, World Map, Bags, Macros, Calendar, Options, AddOns, Help and the Game Menu.
+Character, Spellbook, Talents, Professions, Quest Log, Achievements, Social, Guild, Group Finder, PvP, Collections, Adventure Guide, World Map, Bags, Macros, Calendar, Options, AddOns, Help and the Game Menu (opened directly, since its micro button doesn't respond to a click on this client).
 
-The list only shows panels your client actually has. Most entries do the same as clicking the game's own micro button (a secure click), so panels like the spellbook and talents open exactly as if you clicked the button yourself, without addon taint.
+The list only shows panels your client actually has. Most panel entries do the same as clicking the game's own micro button (a secure click), so panels like the spellbook and talents open exactly as if you clicked the button yourself, without addon taint.
 
 ## Use
 
 - **Left-click** the plugin to open the list, and click a panel to open it.
+- **Right-click** opens a second list with **Reload UI**, **Log Out** and **Exit Game**. These run the `/reload`, `/logout` and `/quit` commands, the same as typing them.
 - The list closes when you pick something, press Escape, or move the mouse away.
 - The list can't be opened in combat: the game doesn't let addons show secure buttons then. If it's open when combat starts, it closes.
 

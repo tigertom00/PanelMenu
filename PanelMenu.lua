@@ -76,12 +76,23 @@ local ENTRIES = {
       available = function() return AddonList ~= nil end,
       func = function()
           if AddonList_Show then AddonList_Show()
-          elseif ShowUIPanel then ShowUIPanel(AddonList) end
+          else ToggleFrame(AddonList) end
       end },
     { label = HELP_BUTTON or "Help", icon = "INV_Misc_QuestionMark",
       micro = { "HelpMicroButton" } },
+    -- The game menu's micro button doesn't react to a click on this client
     { label = MAINMENU_BUTTON or "Game Menu", icon = "INV_Misc_Gear_02",
-      micro = { "MainMenuMicroButton" } },
+      func = function()
+          if GameMenuFrame and ToggleFrame then ToggleFrame(GameMenuFrame)
+          elseif ToggleGameMenu then ToggleGameMenu() end
+      end },
+}
+
+-- Right-click list: run as secure macros, the same as typing the command
+local SYSTEM_ENTRIES = {
+    { label = "Reload UI", icon = "Spell_Holy_BorrowedTime", macro = "/reload" },
+    { label = LOGOUT or "Log Out", icon = "Spell_Nature_Sleep", macro = "/logout" },
+    { label = EXIT_GAME or "Exit Game", icon = "Ability_Rogue_Sprint", macro = "/quit" },
 }
 
 local function FindMicro(e)
@@ -92,29 +103,10 @@ local function FindMicro(e)
 end
 
 -------------------------------------------------------------------------------
---  The popup list
+--  Popup lists (left-click: panels, right-click: reload / log out / exit)
 -------------------------------------------------------------------------------
 local ROW_H, ROW_W, PAD = 22, 190, 6
-
-local popup = CreateFrame("Frame", "PanelMenuPopup", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-popup:SetFrameStrata("FULLSCREEN_DIALOG")
-popup:SetClampedToScreen(true)
-popup:EnableMouse(true)
-popup:Hide()
-popup:SetBackdrop({
-    bgFile = "Interface\\Buttons\\WHITE8x8",
-    edgeFile = "Interface\\Buttons\\WHITE8x8",
-    edgeSize = 1,
-})
-popup:SetBackdropColor(0.05, 0.05, 0.05, 0.92)
-popup:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
-tinsert(UISpecialFrames, "PanelMenuPopup") -- Escape closes it
-
-local built = false
-
-local function HidePopup()
-    if not InCombatLockdown() then popup:Hide() end
-end
+local popups = {}
 
 local function StyleRow(row, e)
     row:SetSize(ROW_W - PAD * 2, ROW_H)
@@ -131,70 +123,106 @@ local function StyleRow(row, e)
     hl:SetColorTexture(1, 1, 1, 0.08)
 end
 
--- Secure frames can only be made out of combat.
-local function Build()
-    if built or InCombatLockdown() then return end
-    built = true
-    local n = 0
-    for _, e in ipairs(ENTRIES) do
-        local micro = FindMicro(e)
-        local usable = micro or (e.func and (not e.available or e.available()))
-        if usable then
-            n = n + 1
-            local row
-            if micro then
-                -- Same as clicking the micro button yourself
-                row = CreateFrame("Button", "PanelMenuRow" .. n, popup, "SecureActionButtonTemplate")
-                row:SetAttribute("*type1", "click")
-                row:SetAttribute("*clickbutton1", micro)
-                row:SetAttribute("useOnKeyDown", false)
-                row:RegisterForClicks("AnyUp")
-                row:SetScript("PostClick", HidePopup)
-            else
-                row = CreateFrame("Button", "PanelMenuRow" .. n, popup)
-                row:RegisterForClicks("LeftButtonUp")
-                row:SetScript("OnClick", function()
-                    HidePopup()
-                    local ok, err = pcall(e.func)
-                    if not ok then Print("couldn't open " .. e.label .. ": " .. tostring(err)) end
-                end)
+local function NewPopup(name, entries)
+    local popup = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    popup:SetFrameStrata("FULLSCREEN_DIALOG")
+    popup:SetClampedToScreen(true)
+    popup:EnableMouse(true)
+    popup:Hide()
+    popup:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8x8",
+        edgeFile = "Interface\\Buttons\\WHITE8x8",
+        edgeSize = 1,
+    })
+    popup:SetBackdropColor(0.05, 0.05, 0.05, 0.92)
+    popup:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
+    tinsert(UISpecialFrames, name) -- Escape closes it
+
+    local built = false
+    local function HidePopup()
+        if not InCombatLockdown() then popup:Hide() end
+    end
+
+    -- Secure frames can only be made out of combat.
+    function popup:Build()
+        if built or InCombatLockdown() then return end
+        built = true
+        local n = 0
+        for _, e in ipairs(entries) do
+            local micro = FindMicro(e)
+            local usable = micro or e.macro or (e.func and (not e.available or e.available()))
+            if usable then
+                n = n + 1
+                local row
+                if micro or e.macro then
+                    row = CreateFrame("Button", name .. "Row" .. n, popup, "SecureActionButtonTemplate")
+                    if micro then
+                        -- Same as clicking the micro button yourself
+                        row:SetAttribute("*type1", "click")
+                        row:SetAttribute("*clickbutton1", micro)
+                    else
+                        -- Same as typing the slash command
+                        row:SetAttribute("*type1", "macro")
+                        row:SetAttribute("*macrotext1", e.macro)
+                    end
+                    row:SetAttribute("useOnKeyDown", false)
+                    row:RegisterForClicks("AnyUp")
+                    row:SetScript("PostClick", HidePopup)
+                else
+                    row = CreateFrame("Button", name .. "Row" .. n, popup)
+                    row:RegisterForClicks("LeftButtonUp")
+                    row:SetScript("OnClick", function()
+                        HidePopup()
+                        local ok, err = pcall(e.func)
+                        if not ok then Print("couldn't open " .. e.label .. ": " .. tostring(err)) end
+                    end)
+                end
+                StyleRow(row, e)
+                row:SetPoint("TOPLEFT", PAD, -PAD - (n - 1) * ROW_H)
             end
-            StyleRow(row, e)
-            row:SetPoint("TOPLEFT", PAD, -PAD - (n - 1) * ROW_H)
         end
+        popup:SetSize(ROW_W, math.max(n, 1) * ROW_H + PAD * 2)
     end
-    popup:SetSize(ROW_W, math.max(n, 1) * ROW_H + PAD * 2)
+
+    -- Close once the mouse has been away from the list (and its button) a moment
+    local away = 0
+    popup:SetScript("OnUpdate", function(self, dt)
+        if self:IsMouseOver() or (self.anchor and self.anchor:IsMouseOver()) then
+            away = 0
+        else
+            away = away + dt
+            if away > 1.5 then HidePopup() end
+        end
+    end)
+    popup:SetScript("OnShow", function() away = 0 end)
+
+    function popup:Toggle(anchor)
+        if InCombatLockdown() then
+            Print("the menu can't be opened in combat.")
+            return
+        end
+        if self:IsShown() then self:Hide() return end
+        for _, other in ipairs(popups) do
+            if other ~= self then other:Hide() end
+        end
+        self:Build()
+        self.anchor = anchor
+        self:ClearAllPoints()
+        local _, y = anchor:GetCenter()
+        if y and y < UIParent:GetHeight() / 2 then
+            self:SetPoint("BOTTOM", anchor, "TOP", 0, 4)
+        else
+            self:SetPoint("TOP", anchor, "BOTTOM", 0, -4)
+        end
+        self:Show()
+    end
+
+    popups[#popups + 1] = popup
+    return popup
 end
 
--- Close once the mouse has been away from the list (and its button) a moment
-local away = 0
-popup:SetScript("OnUpdate", function(self, dt)
-    if self:IsMouseOver() or (self.anchor and self.anchor:IsMouseOver()) then
-        away = 0
-    else
-        away = away + dt
-        if away > 1.5 then HidePopup() end
-    end
-end)
-popup:SetScript("OnShow", function() away = 0 end)
-
-local function TogglePopup(anchor)
-    if InCombatLockdown() then
-        Print("the panel menu can't be opened in combat.")
-        return
-    end
-    if popup:IsShown() then popup:Hide() return end
-    Build()
-    popup.anchor = anchor
-    popup:ClearAllPoints()
-    local _, y = anchor:GetCenter()
-    if y and y < UIParent:GetHeight() / 2 then
-        popup:SetPoint("BOTTOM", anchor, "TOP", 0, 4)
-    else
-        popup:SetPoint("TOP", anchor, "BOTTOM", 0, -4)
-    end
-    popup:Show()
-end
+local panelPopup = NewPopup("PanelMenuPopup", ENTRIES)
+local systemPopup = NewPopup("PanelMenuSystemPopup", SYSTEM_ENTRIES)
 
 -------------------------------------------------------------------------------
 --  LibDataBroker plugin (Titan Panel picks this up)
@@ -206,15 +234,18 @@ LDB:NewDataObject("PanelMenu", {
     text = "Menu",
     icon = "Interface\\Icons\\INV_Misc_Gear_01",
     OnClick = function(self, button)
+        GameTooltip:Hide()
         if button == "LeftButton" then
-            GameTooltip:Hide()
-            TogglePopup(self)
+            panelPopup:Toggle(self)
+        elseif button == "RightButton" then
+            systemPopup:Toggle(self)
         end
     end,
     OnTooltipShow = function(tt)
-        if popup:IsShown() then return end
+        if panelPopup:IsShown() or systemPopup:IsShown() then return end
         tt:AddLine("PanelMenu")
         tt:AddLine("|cffaaaaaaLeft-click: open a game panel|r")
+        tt:AddLine("|cffaaaaaaRight-click: reload, log out or exit|r")
     end,
 })
 
@@ -227,9 +258,11 @@ ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" then
-        popup:Hide() -- still allowed as combat starts
+        for _, p in ipairs(popups) do p:Hide() end -- still allowed as combat starts
     else
-        -- Micro buttons exist by login; build the list while out of combat
-        C_Timer.After(1, Build)
+        -- Micro buttons exist by login; build the lists while out of combat
+        C_Timer.After(1, function()
+            for _, p in ipairs(popups) do p:Build() end
+        end)
     end
 end)
