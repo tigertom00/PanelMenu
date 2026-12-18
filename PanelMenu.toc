@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: PanelMenu
+## Notes: Titan Panel / LibDataBroker plugin: a menu that opens every game panel (character, spellbook, talents, quest log, ...)
+## Author: tigertom00
+## Version: 1.0.0
+
+libs\LibStub.lua
+libs\CallbackHandler-1.0.lua
+libs\LibDataBroker-1.1.lua
+
+PanelMenu.lua

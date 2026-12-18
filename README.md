@@ -1,0 +1,25 @@
+# PanelMenu
+
+A Titan Panel plugin for **World of Warcraft: Forever** (interface `16001`). It's a single button that opens a list of every game panel. Click one to open it.
+
+## Panels
+
+Character, Spellbook, Talents, Professions, Quest Log, Achievements, Social, Guild, Group Finder, PvP, Collections, Adventure Guide, World Map, Bags, Macros, Calendar, Options, AddOns, Help and the Game Menu.
+
+The list only shows panels your client actually has. Most entries do the same as clicking the game's own micro button (a secure click), so panels like the spellbook and talents open exactly as if you clicked the button yourself, without addon taint.
+
+## Use
+
+- **Left-click** the plugin to open the list, and click a panel to open it.
+- The list closes when you pick something, press Escape, or move the mouse away.
+- The list can't be opened in combat: the game doesn't let addons show secure buttons then. If it's open when combat starts, it closes.
+
+PanelMenu is a LibDataBroker data source, so it also works in other LDB displays. The needed libraries are bundled.
+
+## Installation
+
+Drop the `PanelMenu` folder into `World of Warcraft/_forever_/Interface/AddOns/`, `/reload`, then add it in Titan: right-click the bar → **Plugins** → **PanelMenu**.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
