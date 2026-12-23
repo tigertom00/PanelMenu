@@ -19,7 +19,10 @@ PanelMenu is a LibDataBroker data source, so it also works in other LDB displays
 
 ## Installation
 
-Drop the `PanelMenu` folder into `World of Warcraft/_forever_/Interface/AddOns/`, `/reload`, then add it in Titan: right-click the bar → **Plugins** → **PanelMenu**.
+- **With [WowUp](https://wowup.io):** choose **Get Addons**, then **Install from URL**, and paste `https://github.com/tigertom00/PanelMenu`. WowUp then keeps it up to date.
+- **By hand:** download the zip of the [latest release](https://github.com/tigertom00/PanelMenu/releases/latest) and unpack it in `World of Warcraft/_forever_/Interface/AddOns/`.
+
+Restart the game if it's running, as it only finds new addons when it starts. Then add it in Titan: right-click the bar → **Plugins** → **PanelMenu**.
 
 ## License
 
